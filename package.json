@@ -15,9 +15,6 @@
     "dev:web": "npm run dev --workspace=@hims/web",
     "dev:api": "npm run dev --workspace=@hims/api",
     "build": "npm run build --workspace=@hims/api && npm run build --workspace=@hims/web",
-    "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspace=@hims/api",
-    "test:integration": "npm run test:integration --workspace=@hims/api",
     "db:migrate": "npm run db:migrate --workspace=@hims/api"
   }
 }

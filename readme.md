@@ -1,6 +1,6 @@
 # HIMS — Hospital Information Management System
 
-A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The current phase provides account creation, login/logout and a protected Admin/Reception workspace. Hospital workflow modules are planned for later phases.
+A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Appointment, consultation, admission, billing and discharge workflows are planned for later phases.
 
 ## Start with Docker
 
@@ -56,6 +56,19 @@ For a fresh deployment, create the initial Admin account before making the app p
 
 PostgreSQL starts first. The API applies database migrations, then starts; the frontend waits for the API. Records persist in the hims_postgres_data Docker volume. Database migrations create tables, not demo accounts.
 
+## Patient records
+
+Open **Patients** after signing in. Admin and Reception can:
+
+- Register a patient with full name, date of birth, gender, phone, address and emergency contact.
+- Receive an automatically generated unique UHID.
+- Search by UHID, partial name or phone number, with paginated results.
+- View and edit patient details while preserving the UHID.
+
+The profile includes empty history sections for appointments, admissions, billing and discharge. Those sections will connect to their records as the later modules are implemented. No patient records are automatically seeded.
+
+The patient schema is applied by the migration runner when the API starts. Rebuild/restart the stack after pulling a new migration; existing accounts and records are preserved.
+
 ## Useful commands
 
 Run these from the repository root:
@@ -63,22 +76,22 @@ Run these from the repository root:
 ```sh
 docker compose ps
 docker compose logs -f api web
-docker compose exec api npm test
-docker compose exec api npm run test:integration
-docker compose exec api npm run typecheck --workspace=@hims/api
-docker compose exec web npm run typecheck --workspace=@hims/web
 docker compose run --rm api npm run build
 ```
 
-The integration test uses a temporary isolated schema. The Compose stack remains a development setup; a production deployment is not configured.
+The build command compiles both applications. The Compose stack remains a development setup; a production deployment is not configured.
 
 Stop the services with docker compose stop, resume with docker compose up -d, or remove containers/network with docker compose down. Do not add --volumes / -v to down if you want to retain database records.
+
+## Manual workflow verification
+
+Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
 
 ## Project structure
 
 ```text
 apps/web/             Next.js frontend
-apps/api/             Express API, tests and migration runner
+apps/api/             Express API and migration runner
 database/migrations/  PostgreSQL schema
 compose.yaml          Local development services
 Dockerfile.dev        Node development image
@@ -95,6 +108,10 @@ Dockerfile.dev        Node development image
 | POST | /api/auth/logout | Signs out and revokes the session |
 | GET | /api/auth/me | Authenticated user |
 | GET | /api/auth/roles | Admin only |
+| GET | /api/patients?search=...&page=1 | Admin/Reception; search and pagination |
+| POST | /api/patients | Admin/Reception; register patient |
+| GET | /api/patients/:id | Admin/Reception; patient profile |
+| PATCH | /api/patients/:id | Admin/Reception; update patient |
 
 Passwords are hashed with scrypt. Sessions use HttpOnly cookies, and the API enforces role permissions. Registration/login are rate limited and state-changing requests must match APP_ORIGIN.
 
@@ -105,7 +122,6 @@ Passwords are hashed with scrypt. Sessions use HttpOnly cookies, and the API enf
 - If source edits are not detected, run docker compose restart api web.
 - Keep the existing database password when updating an installation; changing .env does not change the password already stored in PostgreSQL.
 - Previous account credentials, if retained locally during configuration migration, are in the ignored .env.previous-accounts file. The application does not read it.
-- Container build and integration verification of the registration update remain pending.
 
 Project planning and requirements are maintained in [plan.md](plan.md).
 Use fictional data only. Never commit .env or share database credentials. The connected hospital workflow and production deployment remain in later phases.

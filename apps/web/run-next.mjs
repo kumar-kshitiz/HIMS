@@ -7,4 +7,7 @@ try {
   // Compose injects environment variables; secrets are never copied into the image.
   if (error.code !== "ENOENT") throw error;
 }
+const command = process.argv[2] ?? "dev";
+if (command === "build" || command === "start") process.env.NODE_ENV = "production";
+else if (command === "dev") process.env.NODE_ENV = "development";
 await import("next/dist/bin/next");

@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { ApiError, apiGet } from "../../../lib/api";
+import type { PatientList } from "../../../lib/patients";
+import { ageLabel, dateLabel, genderLabel } from "../../../lib/patients";
+import { PatientError } from "../../../components/patient-error";
+
+export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; page?: string | string[] }> }) {
+  const query = await searchParams;
+  const search = typeof query.search === "string" ? query.search.trim() : "";
+  const requestedPage = typeof query.page === "string" ? query.page : "1";
+  let data: PatientList;
+  try { data = await apiGet<PatientList>("/api/patients?" + new URLSearchParams({ search, page: requestedPage })); }
+  catch (error) { if (error instanceof ApiError) return <PatientError message={error.message} />; throw error; }
+  const pageHref = (page: number) => "/patients?" + new URLSearchParams({ search, page: String(page) });
+  return <>
+    <div className="flex flex-wrap items-start justify-between gap-5">
+      <div><p className="text-xs font-semibold tracking-[.16em] text-teal-700 uppercase">Patient records</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">Patients</h1><p className="mt-3 text-sm text-slate-500">Find a record or register a patient to begin their care journey.</p></div>
+      <Link href="/patients/new" className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">Register patient <span aria-hidden="true" className="ml-2">+</span></Link>
+    </div>
+    <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-5">
+        <p className="text-sm font-semibold">{data.total} {data.total === 1 ? "patient" : "patients"}{search ? " found" : " registered"}</p>
+        <form action="/patients" method="get" className="flex w-full flex-wrap items-center gap-2 sm:w-auto"><label htmlFor="patient-search" className="sr-only">Search by UHID, name or phone</label><input id="patient-search" name="search" type="search" maxLength={100} defaultValue={search} placeholder="Search UHID, name or phone" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm sm:w-64" /><button type="submit" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Search</button>{search && <Link href="/patients" className="px-2 text-xs font-medium text-teal-700 hover:underline">Clear</Link>}</form>
+      </div>
+      {data.patients.length === 0 ? <div className="px-6 py-16 text-center"><div aria-hidden="true" className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-xl text-teal-700">+</div><h2 className="text-lg font-semibold">{search ? "No matching patients" : "No patients registered"}</h2><p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500">{search ? "Try another name, UHID or phone number." : "Register a patient to create their record and unique UHID."}</p><Link href={search ? "/patients" : "/patients/new"} className="mt-5 inline-block text-sm font-semibold text-teal-700 hover:underline">{search ? "View all patients" : "Register first patient"}</Link></div> : <>
+        <div className="divide-y divide-slate-100 md:hidden">{data.patients.map(patient => <article key={patient.id} className="px-5 py-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-teal-700">{patient.uhid}</p><h2 className="mt-2 wrap-anywhere text-base font-semibold">{patient.fullName}</h2></div><Link href={`/patients/${patient.id}`} className="shrink-0 text-sm font-semibold text-teal-700">View <span aria-hidden="true">→</span></Link></div><p className="mt-3 text-sm text-slate-500">{ageLabel(patient.dateOfBirth)} · {genderLabel(patient.gender)}</p><p className="mt-2 text-sm text-slate-600">{patient.phone}</p></article>)}</div>
+        <div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><caption className="sr-only">Patient directory</caption><thead className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500"><tr><th scope="col" className="px-5 py-4 font-medium">Patient / UHID</th><th scope="col" className="px-4 py-4 font-medium">Age / Gender</th><th scope="col" className="px-4 py-4 font-medium">Phone</th><th scope="col" className="px-4 py-4 font-medium">Registered</th><th scope="col" className="px-5 py-4 font-medium"><span className="sr-only">Action</span></th></tr></thead><tbody className="divide-y divide-slate-100">{data.patients.map(patient => <tr key={patient.id} className="hover:bg-slate-50/60"><td className="px-5 py-5"><Link href={`/patients/${patient.id}`} className="font-semibold text-slate-800 hover:text-teal-700">{patient.fullName}</Link><p className="mt-1.5 text-xs text-teal-700">{patient.uhid}</p></td><td className="px-4 py-5 text-slate-600">{ageLabel(patient.dateOfBirth)}<p className="mt-1.5 text-xs text-slate-500">{genderLabel(patient.gender)}</p></td><td className="px-4 py-5 text-slate-600">{patient.phone}</td><td className="whitespace-nowrap px-4 py-5 text-slate-500">{dateLabel(patient.createdAt)}</td><td className="px-5 py-5 text-right"><Link href={`/patients/${patient.id}`} aria-label={`View ${patient.fullName}`} className="whitespace-nowrap text-xs font-semibold text-teal-700 hover:underline">View record →</Link></td></tr>)}</tbody></table></div>
+      </>}
+      {data.total > 0 && <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 text-xs text-slate-500"><p>Showing {(data.page - 1) * data.pageSize + 1}–{Math.min(data.page * data.pageSize, data.total)} of {data.total}</p><nav aria-label="Patient pages" className="flex items-center gap-3">{data.page > 1 ? <Link href={pageHref(data.page - 1)} className="rounded-md border border-slate-300 px-3 py-2 text-slate-700">Previous</Link> : <span aria-disabled="true" className="rounded-md border border-slate-200 px-3 py-2 text-slate-400">Previous</span>}<span>Page {data.page} of {data.totalPages}</span>{data.page < data.totalPages ? <Link href={pageHref(data.page + 1)} className="rounded-md border border-slate-300 px-3 py-2 text-slate-700">Next</Link> : <span aria-disabled="true" className="rounded-md border border-slate-200 px-3 py-2 text-slate-400">Next</span>}</nav></div>}
+    </section>
+  </>;
+}

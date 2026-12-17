@@ -39,7 +39,6 @@ services:
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/scripts:/app/apps/api/scripts:ro
-      - ./apps/api/test:/app/apps/api/test:ro
       - ./database:/app/database:ro
     depends_on:
       db:

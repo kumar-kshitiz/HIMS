@@ -8,8 +8,7 @@ out/
 dist/
 *.tsbuildinfo
 
-# Test and tool output
-coverage/
+# Tool cache
 .cache/
 
 # Environment files and secrets
@@ -21,7 +20,7 @@ coverage/
 *.log
 npm-debug.log*
 
-# Local scratch files and generated chat deliverables
+# Local temporary files
 /work/
 /outputs/
 /tmp/

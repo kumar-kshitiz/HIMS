@@ -4,14 +4,13 @@ import type { NextFunction, Request, Response } from "express";
 import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import type { Config } from "./config.ts";
+import { HttpError } from "./errors.ts";
+import { patientRoutes } from "./patients.ts";
 import { canAccessRole, hashPassword, newSessionToken, readSessionCookie, SESSION_COOKIE, tokenHash, verifyPassword } from "./security.ts";
 import type { Role } from "./security.ts";
 
 type User = { id: string; name: string; email: string; role: Role };
-class HttpError extends Error {
-  status: number; code: string;
-  constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
-}
+
 const emailInput = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const loginInput = z.object({ email: emailInput, password: z.string().min(1).max(256) }).strict();
 const registrationInput = z.object({
@@ -138,6 +137,7 @@ export function createApp(pool: Pool, config: Config) {
       next();
     } catch (error) { next(error); }
   }
+  app.use("/api/patients", authenticate, patientRoutes(pool));
   app.get("/api/auth/me", authenticate, (_req, res) => res.json({ user: res.locals.user }));
   app.get("/api/auth/roles", authenticate, (_req, res) => {
     if (!canAccessRole(res.locals.user.role, ["ADMIN"])) throw new HttpError(403, "FORBIDDEN", "This action requires an Admin account.");
@@ -148,7 +148,7 @@ export function createApp(pool: Pool, config: Config) {
   });
   app.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "The requested endpoint was not found.")));
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    if (error instanceof HttpError) return void res.status(error.status).json({ error: { code: error.code, message: error.message } });
+    if (error instanceof HttpError) return void res.status(error.status).json({ error: { code: error.code, message: error.message, ...(error.fields ? { fields: error.fields } : {}) } });
     if (error && typeof error === "object" && "type" in error && error.type === "entity.parse.failed") {
       return void res.status(400).json({ error: { code: "INVALID_JSON", message: "The request body must be valid JSON." } });
     }

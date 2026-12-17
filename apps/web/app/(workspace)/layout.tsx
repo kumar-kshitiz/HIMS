@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { WorkspaceNav } from "../../components/workspace-nav";
 import { requireAuth } from "../../lib/auth";
 import { Brand } from "../../components/brand";
 import { Logout } from "../../components/logout";
@@ -12,10 +12,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
     <aside className="flex flex-col border-r border-slate-200 bg-white px-6 py-7 lg:min-h-screen">
       <Brand />
       <p className="mt-9 mb-3 hidden text-[10px] font-semibold tracking-[.15em] text-slate-400 uppercase lg:block">Workspace</p>
-      <nav aria-label="Main navigation" className="mt-6 flex gap-2 lg:mt-0 lg:flex-col">
-        <Link href="/dashboard" className="rounded-lg bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800">Overview</Link>
-        {user.role === "ADMIN" && <Link href="/access" className="rounded-lg px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50">Role access</Link>}
-      </nav>
+      <WorkspaceNav admin={user.role === "ADMIN"} />
       <div className="mt-auto hidden border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500 lg:block">HIMS evaluation workspace<br/><span className="text-slate-400">Fictional demo data only</span></div>
     </aside>
     <div className="min-w-0">

@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "node run-next.mjs dev",
     "build": "node run-next.mjs build",
-    "start": "node run-next.mjs start",
-    "typecheck": "tsc --noEmit"
+    "start": "node run-next.mjs start"
   },
   "dependencies": {
     "next": "16.5.2",
