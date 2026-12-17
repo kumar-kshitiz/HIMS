@@ -1,0 +1,15 @@
+import Link from 'next/link';
+import { apiGet, ApiError } from '../../../lib/api';
+import { statuses, statusLabel } from '../../../lib/scheduling';
+import type { Doctor, AppointmentList } from '../../../lib/scheduling';
+import { BookingForm, AppointmentCard } from '../../../components/scheduling';
+import { PatientError } from '../../../components/patient-error';
+export default async function AppointmentsPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const query=await searchParams,params=new URLSearchParams();
+ for(const key of ['patientId','doctorId','date','status','page']){const value=query[key];if(typeof value==='string'&&value)params.set(key,value);}
+ let data:AppointmentList,doctors:Doctor[];
+ try{[data,{doctors}]=await Promise.all([apiGet<AppointmentList>('/api/appointments?'+params),apiGet<{doctors:Doctor[]}>('/api/doctors')]);}catch(e){if(e instanceof ApiError)return <PatientError message={e.message} href="/appointments"/>;throw e;}
+ function pageLink(page:number){const p=new URLSearchParams(params);p.set('page',String(page));return '/appointments?'+p;}
+ const input='w-full rounded-lg border border-slate-300 bg-white p-3 text-sm';
+ return <><h1 className="text-3xl font-semibold">Appointments</h1><p className="mt-3 text-sm text-slate-600">Book an available doctor slot and track each visit.</p><div className="mt-7"><BookingForm doctors={doctors}/></div><section className="mt-9"><h2 className="text-lg font-semibold">Appointment list · {data.total}</h2><form className="my-5 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">{params.get('patientId')&&<input type="hidden" name="patientId" value={params.get('patientId')!}/>}<label className="space-y-2 text-sm">Doctor<select name="doctorId" defaultValue={params.get('doctorId')??''} className={input}><option value="">All doctors</option>{doctors.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="space-y-2 text-sm">Date<input name="date" type="date" defaultValue={params.get('date')??''} className={input}/></label><label className="space-y-2 text-sm">Status<select name="status" defaultValue={params.get('status')??''} className={input}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label><div className="flex items-center gap-3"><button className="rounded-lg bg-teal-700 px-4 py-3 text-sm font-semibold text-white">Filter</button><Link href="/appointments" className="text-sm text-teal-700">Reset</Link></div></form><div className="grid gap-4 lg:grid-cols-2">{data.appointments.map(a=><AppointmentCard key={a.id} appointment={a}/>)}{!data.total&&<p className="rounded-xl border border-slate-200 bg-white p-6">No appointments match these filters.</p>}</div><nav aria-label="Appointment pages" className="mt-5 flex gap-5 text-sm">{data.page>1&&<Link href={pageLink(data.page-1)} className="text-teal-700">Previous</Link>}<span>Page {data.page} of {data.totalPages}</span>{data.page<data.totalPages&&<Link href={pageLink(data.page+1)} className="text-teal-700">Next</Link>}</nav></section></>;
+}

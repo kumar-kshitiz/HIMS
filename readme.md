@@ -1,6 +1,6 @@
 # HIMS — Hospital Information Management System
 
-A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Appointment, consultation, admission, billing and discharge workflows are planned for later phases.
+A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation, admission, billing and discharge workflows are planned for later phases.
 
 ## Start with Docker
 
@@ -65,9 +65,17 @@ Open **Patients** after signing in. Admin and Reception can:
 - Search by UHID, partial name or phone number, with paginated results.
 - View and edit patient details while preserving the UHID.
 
-The profile includes empty history sections for appointments, admissions, billing and discharge. Those sections will connect to their records as the later modules are implemented. No patient records are automatically seeded.
+The profile shows linked appointment history. Admissions, billing and discharge sections will connect to their records in later phases. No patient records are automatically seeded.
 
 The patient schema is applied by the migration runner when the API starts. Rebuild/restart the stack after pulling a new migration; existing accounts and records are preserved.
+
+## Doctors and appointments
+
+Admin can create/edit doctor profiles (name, department, speciality) and add dated 30-minute availability slots in **Doctors**. Reception can view profiles and availability. Slots start on the hour or half-hour; dates and times represent the hospital's local clock, without timezone conversion. Past dates cannot be added or booked.
+
+In **Appointments**, find a patient by UHID/name/phone, select a doctor, date and available slot, then book. The department is copied from the doctor when booked. Filter the list by doctor/date/status, or open a patient's linked appointment history. A database unique index prevents concurrent double booking; cancelling frees the slot.
+
+Statuses move from Booked to Confirmed or Checked-in, then Completed. Active appointments can be cancelled. Completed and Cancelled appointments are final. Confirmation is requested before changing a status. Doctor accounts and consultation notes are not part of this phase.
 
 ## Useful commands
 
@@ -85,7 +93,7 @@ Stop the services with docker compose stop, resume with docker compose up -d, or
 
 ## Manual workflow verification
 
-Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
+Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
 
 ## Project structure
 
@@ -112,6 +120,13 @@ Dockerfile.dev        Node development image
 | POST | /api/patients | Admin/Reception; register patient |
 | GET | /api/patients/:id | Admin/Reception; patient profile |
 | PATCH | /api/patients/:id | Admin/Reception; update patient |
+| GET | /api/doctors | Admin/Reception; doctor directory |
+| POST / PATCH | /api/doctors / /api/doctors/:id | Admin; create/update profile |
+| POST | /api/doctors/:id/slots | Admin; add availability with date and time |
+| GET | /api/slots?doctorId=...&date=YYYY-MM-DD | Admin/Reception; availability |
+| POST | /api/appointments | Admin/Reception; book with patientId and slotId |
+| GET | /api/appointments?doctorId=...&patientId=...&date=...&status=...&page=1 | Admin/Reception; optional filters and pagination |
+| PATCH | /api/appointments/:id/status | Admin/Reception; change status |
 
 Passwords are hashed with scrypt. Sessions use HttpOnly cookies, and the API enforces role permissions. Registration/login are rate limited and state-changing requests must match APP_ORIGIN.
 

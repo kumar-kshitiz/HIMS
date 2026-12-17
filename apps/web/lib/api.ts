@@ -13,11 +13,11 @@ export async function apiGet<T>(path: string): Promise<T> {
     response = await fetch(`${process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4000"}${path}`, {
       headers: { Cookie: `hims_session=${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000),
     });
-  } catch { throw new ApiError(503, "Patient records are temporarily unavailable. Please try again."); }
+  } catch { throw new ApiError(503, "Records are temporarily unavailable. Please try again."); }
   if (response.status === 401) redirect("/login");
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new ApiError(response.status, data?.error?.message ?? "Unable to load patient records.");
+    throw new ApiError(response.status, data?.error?.message ?? "Unable to load records.");
   }
   return response.json();
 }

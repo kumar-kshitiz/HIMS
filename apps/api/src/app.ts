@@ -5,6 +5,7 @@ import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import type { Config } from "./config.ts";
 import { HttpError } from "./errors.ts";
+import { schedulingRoutes } from "./scheduling.ts";
 import { patientRoutes } from "./patients.ts";
 import { canAccessRole, hashPassword, newSessionToken, readSessionCookie, SESSION_COOKIE, tokenHash, verifyPassword } from "./security.ts";
 import type { Role } from "./security.ts";
@@ -138,6 +139,7 @@ export function createApp(pool: Pool, config: Config) {
     } catch (error) { next(error); }
   }
   app.use("/api/patients", authenticate, patientRoutes(pool));
+  app.use("/api", authenticate, schedulingRoutes(pool));
   app.get("/api/auth/me", authenticate, (_req, res) => res.json({ user: res.locals.user }));
   app.get("/api/auth/roles", authenticate, (_req, res) => {
     if (!canAccessRole(res.locals.user.role, ["ADMIN"])) throw new HttpError(403, "FORBIDDEN", "This action requires an Admin account.");
