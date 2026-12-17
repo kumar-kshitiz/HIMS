@@ -1,6 +1,6 @@
 # HIMS — Hospital Information Management System
 
-A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation notes and prescriptions are linked to appointments. Admissions and bed allocation are available. Billing and discharge workflows are planned for later phases.
+A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation notes and prescriptions are linked to appointments. Admissions and bed allocation are available. Itemized bills and manual payments are available. Discharge remains in a later phase.
 
 ## Start with Docker
 
@@ -65,7 +65,7 @@ Open **Patients** after signing in. Admin and Reception can:
 - Search by UHID, partial name or phone number, with paginated results.
 - View and edit patient details while preserving the UHID.
 
-The profile shows linked appointment history with access to consultation records. Admission history links to inpatient records. Billing and discharge sections will connect to their records in later phases. No patient records are automatically seeded.
+The profile shows linked appointment history with access to consultation records. Admission history links to inpatient records. Billing history links to bills and outstanding balances. Discharge records remain in a later phase. No patient records are automatically seeded.
 
 The patient schema is applied by the migration runner when the API starts. Rebuild/restart the stack after pulling a new migration; existing accounts and records are preserved.
 
@@ -91,7 +91,17 @@ In **Beds**, Admin creates wards, rooms within wards, and beds within rooms. Nam
 
 In **Admissions**, Admin or Reception searches for a patient, selects the admitting doctor and available ward/room/bed, and records the reason for admission. The admission time is recorded automatically and displayed in UTC. Saving creates the admission and marks the bed Occupied in one database transaction. A patient can have only one active admission, and a bed can have only one active occupant, including concurrent requests.
 
-The list defaults to current inpatients, with patient name/UHID search and status filters. Admission details are also linked from patient history. Billing and discharge, including bed release, remain in later phases; this phase does not provide a discharge shortcut.
+The list defaults to current inpatients, with patient name/UHID search and status filters. Admission details are also linked from patient history. Admission bills are linked from the detail page. Discharge and bed release remain in a later phase.
+
+## Billing and payments
+
+Create an outpatient bill from a patient profile, or create the admission bill from its admission detail page. Each admission has one bill; subsequent charges are added to that bill. Admin and Reception can manage billing and record payments.
+
+Bills contain consultation, room, medicine, lab or other charges with description, whole-number quantity and unit price. Editable sample rates in INR are consultation 500, room/day 1,500, medicine 100, lab 300 and other 100. These are fictional entry suggestions, not seeded transactions or automatically incurred charges. Room days and all other quantities are entered manually.
+
+Totals are calculated on the server using integer paise. Saved charges cannot be edited or deleted; additional charges can be appended. Payments record amounts already received via Cash, Card, UPI or Bank transfer, with an optional receipt reference. There is no payment gateway, tax/discount engine or refund workflow. Bill status is derived as Unpaid, Partial or Paid with the remaining balance. Payment row locking prevents concurrent overpayment, and request IDs prevent the same payment retry being recorded twice. On an uncertain response, reload the bill and check payment history before entering another payment.
+
+Billing supports patient/UHID/bill-number search and payment-status filters. Patient and admission pages link to the corresponding bills. Discharge blocking and final-bill review are implemented in the discharge phase.
 
 ## Useful commands
 
@@ -109,7 +119,7 @@ Stop the services with docker compose stop, resume with docker compose up -d, or
 
 ## Manual workflow verification
 
-Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Create a ward/room/bed, admit a fictional patient, and confirm the bed becomes occupied and the admission appears in patient history. Check that occupied/unavailable beds and a second active admission for the same patient are rejected. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
+Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Create a ward/room/bed, admit a fictional patient, and confirm the bed becomes occupied and the admission appears in patient history. Check that occupied/unavailable beds and a second active admission for the same patient are rejected. Create an itemized bill, record a partial payment, refresh and verify the balance, then settle it. Check that overpayments are rejected and the bill appears in patient/admission history. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
 
 ## Project structure
 
@@ -133,6 +143,11 @@ Dockerfile.dev        Node development image
 | POST | /api/admissions | Admin/Reception; patientId, doctorId, bedId and reason |
 | GET | /api/admissions?search=...&status=...&patientId=...&page=1 | Admin/Reception; optional filters and pagination |
 | GET | /api/admissions/:id | Admin/Reception; admission details |
+| GET | /api/bills?patientId=...&admissionId=...&status=...&search=...&page=1 | Admin/Reception; optional filters |
+| POST | /api/bills | Admin/Reception; requestId, patientId, admissionId (or null), items |
+| GET | /api/bills/:id | Admin/Reception; items, totals and payments |
+| POST | /api/bills/:id/items | Admin/Reception; items and expectedTotalMinor |
+| POST | /api/bills/:id/payments | Admin/Reception; requestId, amount, mode, reference |
 | GET | /api/health | Public; checks database connectivity |
 | POST | /api/auth/register | Public; creates an account and signs in |
 | POST | /api/auth/login | Public; signs in |
@@ -152,6 +167,8 @@ Dockerfile.dev        Node development image
 | PATCH | /api/appointments/:id/status | Admin/Reception; change status |
 | GET | /api/appointments/:id/consultation | Admin/Reception; appointment and clinical record |
 | PUT | /api/appointments/:id/consultation | Admin; save clinical record and optionally complete visit |
+
+Bill item fields are category, description, quantity (integer) and unitPrice (decimal string). Payment amount is also a decimal string with at most two decimal places. requestId is a fresh UUID retained for retries of the same request. Responses return money as integer-paise strings (totalMinor, paidMinor, balanceMinor).
 
 Passwords are hashed with scrypt. Sessions use HttpOnly cookies, and the API enforces role permissions. Registration/login are rate limited and state-changing requests must match APP_ORIGIN.
 

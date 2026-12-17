@@ -1,0 +1,5 @@
+export type Bill={id:string;number:string;patientId:string;patientName:string;uhid:string;admissionId:string|null;createdAt:string;totalMinor:string;paidMinor:string;balanceMinor:string;status:string};
+export type BillList={bills:Bill[];total:number;page:number;totalPages:number};
+export type BillDetails={bill:Bill;items:{id:string;category:string;description:string;quantity:number;unitMinor:string;totalMinor:string}[];payments:{id:string;amountMinor:string;mode:string;reference:string;createdAt:string}[];canAddCharges:boolean};
+export const moneyLabel=(minor:string|number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(minor)/100);
+export const sampleRates=[{category:'CONSULTATION',description:'Consultation',unitPrice:'500.00'},{category:'ROOM',description:'Room charge per day',unitPrice:'1500.00'},{category:'MEDICINE',description:'Medicine',unitPrice:'100.00'},{category:'LAB',description:'Lab investigation',unitPrice:'300.00'},{category:'OTHER',description:'Other service',unitPrice:'100.00'}];
