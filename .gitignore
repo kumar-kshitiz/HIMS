@@ -1,1 +1,37 @@
-outputs
+# Dependencies and local npm cache
+node_modules/
+.npm/
+
+# Next.js, TypeScript and compiled output
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# Test and tool output
+coverage/
+.cache/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime and package-manager logs
+*.log
+npm-debug.log*
+
+# Local scratch files and generated chat deliverables
+/work/
+/outputs/
+/tmp/
+/temp/
+
+# Operating-system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+*.swp
+*.swo
+*~

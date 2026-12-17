@@ -1,0 +1,15 @@
+# Development image for both Next.js and Express. Dependencies stay inside this image.
+FROM node:26-bookworm-slim
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN chown node:node /app
+USER node
+
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node apps/api/package.json ./apps/api/package.json
+COPY --chown=node:node apps/web/package.json ./apps/web/package.json
+RUN npm ci --include=dev
+
+COPY --chown=node:node . .
+EXPOSE 3000 4000
+CMD ["npm", "run", "dev:web"]

@@ -1,12 +1,23 @@
 {
   "name": "hims",
-  "version": "1.0.0",
-  "description": "this is Hospital Information",
-  "license": "ISC",
-  "author": "",
-  "type": "commonjs",
-  "main": "index.js",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hospital Information Management System assignment",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev:web": "npm run dev --workspace=@hims/web",
+    "dev:api": "npm run dev --workspace=@hims/api",
+    "build": "npm run build --workspace=@hims/api && npm run build --workspace=@hims/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspace=@hims/api",
+    "test:integration": "npm run test:integration --workspace=@hims/api",
+    "db:migrate": "npm run db:migrate --workspace=@hims/api"
   }
 }
