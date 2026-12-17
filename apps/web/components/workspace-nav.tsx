@@ -8,6 +8,8 @@ export function WorkspaceNav({ admin }: { admin: boolean }) {
     { href: "/patients", label: "Patients" },
     { href: "/doctors", label: "Doctors" },
     { href: "/appointments", label: "Appointments" },
+    { href: "/admissions", label: "Admissions" },
+    { href: "/beds", label: "Beds" },
     ...(admin ? [{ href: "/access", label: "Role access" }] : []),
   ];
   return <nav aria-label="Main navigation" className="mt-6 flex flex-wrap gap-2 lg:mt-0 lg:flex-col">
