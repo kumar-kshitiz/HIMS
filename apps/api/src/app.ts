@@ -5,6 +5,7 @@ import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import type { Config } from "./config.ts";
 import { HttpError } from "./errors.ts";
+import { consultationRoutes } from "./consultations.ts";
 import { schedulingRoutes } from "./scheduling.ts";
 import { patientRoutes } from "./patients.ts";
 import { canAccessRole, hashPassword, newSessionToken, readSessionCookie, SESSION_COOKIE, tokenHash, verifyPassword } from "./security.ts";
@@ -32,7 +33,7 @@ export function createApp(pool: Pool, config: Config) {
     }
     next();
   });
-  app.use(express.json({ limit: "8kb" }));
+  app.use(express.json({ limit: "64kb" }));
   const cookieOptions = { httpOnly: true, secure: config.secureCookie, sameSite: "lax" as const, path: "/" };
   const dummyHash = "scrypt-v1$0123456789abcdef0123456789abcdef$" + "0".repeat(128);
 
@@ -140,6 +141,7 @@ export function createApp(pool: Pool, config: Config) {
   }
   app.use("/api/patients", authenticate, patientRoutes(pool));
   app.use("/api", authenticate, schedulingRoutes(pool));
+  app.use("/api", authenticate, consultationRoutes(pool));
   app.get("/api/auth/me", authenticate, (_req, res) => res.json({ user: res.locals.user }));
   app.get("/api/auth/roles", authenticate, (_req, res) => {
     if (!canAccessRole(res.locals.user.role, ["ADMIN"])) throw new HttpError(403, "FORBIDDEN", "This action requires an Admin account.");

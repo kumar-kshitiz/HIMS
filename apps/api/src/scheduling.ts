@@ -68,7 +68,7 @@ export function schedulingRoutes(pool:Pool) {
    WHERE ($1::uuid IS NULL OR p.id=$1) AND ($2::uuid IS NULL OR d.id=$2) AND ($3::date IS NULL OR s.date=$3) AND ($4::text IS NULL OR a.status=$4)`;
   const total=Number((await pool.query('SELECT count(*) AS total '+from,values)).rows[0].total);
   const totalPages=Math.max(1,Math.ceil(total/20)),page=Math.min(q.page,totalPages);
-  const r=await pool.query(`SELECT a.id,a.status,a.department,p.id AS "patientId",p.full_name AS "patientName",p.uhid,d.id AS "doctorId",d.name AS "doctorName",s.date::text,to_char(s.time,'HH24:MI') AS time ${from} ORDER BY s.date DESC,s.time DESC,a.id LIMIT 20 OFFSET $5`,[...values,(page-1)*20]);
+  const r=await pool.query(`SELECT a.id,a.status,a.department,EXISTS(SELECT 1 FROM consultations c WHERE c.appointment_id=a.id) AS "hasConsultation",p.id AS "patientId",p.full_name AS "patientName",p.uhid,d.id AS "doctorId",d.name AS "doctorName",s.date::text,to_char(s.time,'HH24:MI') AS time ${from} ORDER BY s.date DESC,s.time DESC,a.id LIMIT 20 OFFSET $5`,[...values,(page-1)*20]);
   res.json({appointments:r.rows,total,page,totalPages});
  });
  router.patch('/appointments/:id/status',async(req,res)=>{
@@ -81,6 +81,9 @@ export function schedulingRoutes(pool:Pool) {
    const current=r.rows[0].status as string;
    const transitions:Record<string,string[]>={BOOKED:['CONFIRMED','CHECKED_IN','CANCELLED'],CONFIRMED:['CHECKED_IN','CANCELLED'],CHECKED_IN:['COMPLETED','CANCELLED'],COMPLETED:[],CANCELLED:[]};
    if(p.status!==current&&!transitions[current].includes(p.status)) throw new HttpError(409,'INVALID_STATUS','This status change is no longer available. Refresh the appointment list.');
+   const hasConsultation = (await client.query('SELECT 1 FROM consultations WHERE appointment_id=$1',[appointmentId])).rowCount !== 0;
+   if(p.status==='COMPLETED' && current!=='COMPLETED' && !hasConsultation) throw new HttpError(409,'CONSULTATION_REQUIRED','Record the consultation before completing this appointment.');
+   if(p.status==='CANCELLED' && hasConsultation) throw new HttpError(409,'CONSULTATION_EXISTS','A consultation has been recorded. Complete this visit instead of cancelling it.');
    await client.query('UPDATE appointments SET status=$2,updated_at=now() WHERE id=$1',[appointmentId,p.status]);
    await client.query('COMMIT'); res.json({appointment:{id:appointmentId,status:p.status}});
   } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}

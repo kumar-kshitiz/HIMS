@@ -1,6 +1,6 @@
 # HIMS — Hospital Information Management System
 
-A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation, admission, billing and discharge workflows are planned for later phases.
+A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation notes and prescriptions are linked to appointments. Admission, billing and discharge workflows are planned for later phases.
 
 ## Start with Docker
 
@@ -65,7 +65,7 @@ Open **Patients** after signing in. Admin and Reception can:
 - Search by UHID, partial name or phone number, with paginated results.
 - View and edit patient details while preserving the UHID.
 
-The profile shows linked appointment history. Admissions, billing and discharge sections will connect to their records in later phases. No patient records are automatically seeded.
+The profile shows linked appointment history with access to consultation records. Admissions, billing and discharge sections will connect to their records in later phases. No patient records are automatically seeded.
 
 The patient schema is applied by the migration runner when the API starts. Rebuild/restart the stack after pulling a new migration; existing accounts and records are preserved.
 
@@ -75,7 +75,15 @@ Admin can create/edit doctor profiles (name, department, speciality) and add dat
 
 In **Appointments**, find a patient by UHID/name/phone, select a doctor, date and available slot, then book. The department is copied from the doctor when booked. Filter the list by doctor/date/status, or open a patient's linked appointment history. A database unique index prevents concurrent double booking; cancelling frees the slot.
 
-Statuses move from Booked to Confirmed or Checked-in, then Completed. Active appointments can be cancelled. Completed and Cancelled appointments are final. Confirmation is requested before changing a status. Doctor accounts and consultation notes are not part of this phase.
+Statuses move from Booked to Confirmed or Checked-in, then Completed. Active appointments can be cancelled. Completed and Cancelled appointments are final. Confirmation is requested before changing a status. Doctor accounts remain optional and are not implemented.
+
+## Consultations
+
+Open **Consultation** from an appointment card in Appointments or patient history. The Doctors page links to each doctor's assigned appointments.
+
+Check in the patient first. Admin can record symptoms, diagnosis, consultation notes, advice and an optional prescription. Each medicine includes its name, dosage, frequency, duration and optional instructions. Reception can read the record but cannot edit clinical details. The appointment supplies the patient, doctor and department; these cannot be reassigned through the consultation form.
+
+Use **Save consultation** to continue editing, or **Save and complete appointment** to save and finish the visit together. Completed records are read-only. Appointments require a saved consultation before completion and cannot be cancelled once clinical details are recorded. Existing completed appointments are preserved. Concurrent edits return a conflict instead of overwriting another saved version.
 
 ## Useful commands
 
@@ -93,7 +101,7 @@ Stop the services with docker compose stop, resume with docker compose up -d, or
 
 ## Manual workflow verification
 
-Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
+Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
 
 ## Project structure
 
@@ -127,6 +135,8 @@ Dockerfile.dev        Node development image
 | POST | /api/appointments | Admin/Reception; book with patientId and slotId |
 | GET | /api/appointments?doctorId=...&patientId=...&date=...&status=...&page=1 | Admin/Reception; optional filters and pagination |
 | PATCH | /api/appointments/:id/status | Admin/Reception; change status |
+| GET | /api/appointments/:id/consultation | Admin/Reception; appointment and clinical record |
+| PUT | /api/appointments/:id/consultation | Admin; save clinical record and optionally complete visit |
 
 Passwords are hashed with scrypt. Sessions use HttpOnly cookies, and the API enforces role permissions. Registration/login are rate limited and state-changing requests must match APP_ORIGIN.
 
