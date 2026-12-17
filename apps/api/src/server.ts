@@ -1,5 +1,5 @@
 import { createApp } from "./app.ts";
-import { readConfig } from "./config.ts";
+import { ConfigError, readConfig } from "./config.ts";
 import { createPool } from "./db.ts";
 
 try {
@@ -13,7 +13,7 @@ try {
   }
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
-} catch {
-  console.error("API startup failed. Check the root .env file and configuration.");
+} catch (error) {
+  console.error(error instanceof ConfigError ? error.message : "API startup failed. Check the API service configuration and deployment logs.");
   process.exitCode = 1;
 }
