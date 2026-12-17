@@ -113,6 +113,12 @@ Completing discharge records the current discharge date/time, marks the admissio
 
 Patient history links to discharge summaries, and the admissions list can be filtered to Discharged. Timestamps are displayed in UTC.
 
+## Dashboard and reports
+
+**Overview** shows total patients, today's non-cancelled appointments, occupied/available beds, active admissions and pending dues. The day is defined in UTC and displayed on the page. Counts update on page load/refresh; each card links to its records. The appointments link includes all statuses for that date, while the dashboard count excludes cancellations.
+
+**Reports** lists only bills with a positive balance, sorted by highest outstanding amount. Search by patient name, UHID or bill number and filter Unpaid/Partial status. The outstanding total covers all matching pages, not just the visible rows. Open a bill to review charges or record payment. Admin and Reception can access both pages.
+
 ## Useful commands
 
 Run these from the repository root:
@@ -129,7 +135,7 @@ Stop the services with docker compose stop, resume with docker compose up -d, or
 
 ## Manual workflow verification
 
-Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Create a ward/room/bed, admit a fictional patient, and confirm the bed becomes occupied and the admission appears in patient history. Check that occupied/unavailable beds and a second active admission for the same patient are rejected. Create an itemized bill, record a partial payment, refresh and verify the balance, then settle it. Check that overpayments are rejected and the bill appears in patient/admission history. Prepare a discharge summary, verify an unpaid bill blocks completion, settle the admission bill, then discharge and confirm the bed is available and the summary remains accessible from patient history. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
+Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Create a ward/room/bed, admit a fictional patient, and confirm the bed becomes occupied and the admission appears in patient history. Check that occupied/unavailable beds and a second active admission for the same patient are rejected. Create an itemized bill, record a partial payment, refresh and verify the balance, then settle it. Check that overpayments are rejected and the bill appears in patient/admission history. Prepare a discharge summary, verify an unpaid bill blocks completion, settle the admission bill, then discharge and confirm the bed is available and the summary remains accessible from patient history. Compare Overview counts with the corresponding lists, check the report search/status filters, and review the workflow on desktop and mobile. Include the completed end-to-end hospital workflow in the assignment walkthrough.
 
 ## Project structure
 
@@ -161,6 +167,8 @@ Dockerfile.dev        Node development image
 | GET | /api/admissions/:id/discharge | Admin/Reception; summary and final-bill status |
 | PUT | /api/admissions/:id/discharge | Admin; diagnosis, summary, advice, followUp and version |
 | POST | /api/admissions/:id/discharge/complete | Admin/Reception; version, billId and expectedTotalMinor |
+| GET | /api/dashboard | Admin/Reception; live hospital counts and pending dues |
+| GET | /api/reports/dues?search=...&status=...&page=1 | Admin/Reception; outstanding bills and filtered totals |
 | GET | /api/health | Public; checks database connectivity |
 | POST | /api/auth/register | Public; creates an account and signs in |
 | POST | /api/auth/login | Public; signs in |
@@ -194,4 +202,4 @@ Passwords are hashed with scrypt. Sessions use HttpOnly cookies, and the API enf
 - Previous account credentials, if retained locally during configuration migration, are in the ignored .env.previous-accounts file. The application does not read it.
 
 Project planning and requirements are maintained in [plan.md](plan.md).
-Use fictional data only. Never commit .env or share database credentials. The connected hospital workflow and production deployment remain in later phases.
+Use fictional data only. Never commit .env or share database credentials. The core hospital workflow is implemented. Production deployment and submission are the remaining phase.
