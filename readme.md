@@ -1,6 +1,6 @@
 # HIMS — Hospital Information Management System
 
-A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation notes and prescriptions are linked to appointments. Admissions and bed allocation are available. Itemized bills and manual payments are available. Discharge remains in a later phase.
+A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation notes and prescriptions are linked to appointments. Admissions and bed allocation are available. Itemized bills and manual payments are available. Discharge summaries, settled-bill checks and bed release are available.
 
 ## Start with Docker
 
@@ -65,7 +65,7 @@ Open **Patients** after signing in. Admin and Reception can:
 - Search by UHID, partial name or phone number, with paginated results.
 - View and edit patient details while preserving the UHID.
 
-The profile shows linked appointment history with access to consultation records. Admission history links to inpatient records. Billing history links to bills and outstanding balances. Discharge records remain in a later phase. No patient records are automatically seeded.
+The profile shows linked appointment history with access to consultation records. Admission history links to inpatient records. Billing history links to bills and outstanding balances. Discharge summaries are linked from patient history. No patient records are automatically seeded.
 
 The patient schema is applied by the migration runner when the API starts. Rebuild/restart the stack after pulling a new migration; existing accounts and records are preserved.
 
@@ -91,7 +91,7 @@ In **Beds**, Admin creates wards, rooms within wards, and beds within rooms. Nam
 
 In **Admissions**, Admin or Reception searches for a patient, selects the admitting doctor and available ward/room/bed, and records the reason for admission. The admission time is recorded automatically and displayed in UTC. Saving creates the admission and marks the bed Occupied in one database transaction. A patient can have only one active admission, and a bed can have only one active occupant, including concurrent requests.
 
-The list defaults to current inpatients, with patient name/UHID search and status filters. Admission details are also linked from patient history. Admission bills are linked from the detail page. Discharge and bed release remain in a later phase.
+The list defaults to current inpatients, with patient name/UHID search and status filters. Admission details are also linked from patient history. Admission bills are linked from the detail page. Discharge and bed release are available from the admission detail page.
 
 ## Billing and payments
 
@@ -101,7 +101,17 @@ Bills contain consultation, room, medicine, lab or other charges with descriptio
 
 Totals are calculated on the server using integer paise. Saved charges cannot be edited or deleted; additional charges can be appended. Payments record amounts already received via Cash, Card, UPI or Bank transfer, with an optional receipt reference. There is no payment gateway, tax/discount engine or refund workflow. Bill status is derived as Unpaid, Partial or Paid with the remaining balance. Payment row locking prevents concurrent overpayment, and request IDs prevent the same payment retry being recorded twice. On an uncertain response, reload the bill and check payment history before entering another payment.
 
-Billing supports patient/UHID/bill-number search and payment-status filters. Patient and admission pages link to the corresponding bills. Discharge blocking and final-bill review are implemented in the discharge phase.
+Billing supports patient/UHID/bill-number search and payment-status filters. Patient and admission pages link to the corresponding bills. Discharge requires the linked admission bill to be fully paid and reviewed.
+
+## Discharge
+
+Open an admission and select **Prepare / complete discharge**. Admin prepares the final diagnosis, clinical/treatment summary, discharge advice and follow-up plan. All four fields are required; explicitly record when no follow-up is needed. Saved summaries can be edited while the admission is active. Reception can review the summary and complete discharge, but cannot change clinical content.
+
+Review the saved summary and the itemized admission bill. A bill must exist and have zero outstanding balance. Discharge is blocked for missing summaries, missing bills or unpaid balances, with no Admin override. Only the linked admission bill is checked; unrelated outpatient bills remain separate.
+
+Completing discharge records the current discharge date/time, marks the admission Discharged and releases its bed to Available in one transaction. The final summary and bill are then read-only. Bed Cleaning/Maintenance can be set separately by Admin before reuse when appropriate. Changed summaries/bills must be reviewed again, and retrying a completed discharge does not release a subsequently reallocated bed.
+
+Patient history links to discharge summaries, and the admissions list can be filtered to Discharged. Timestamps are displayed in UTC.
 
 ## Useful commands
 
@@ -119,7 +129,7 @@ Stop the services with docker compose stop, resume with docker compose up -d, or
 
 ## Manual workflow verification
 
-Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Create a ward/room/bed, admit a fictional patient, and confirm the bed becomes occupied and the admission appears in patient history. Check that occupied/unavailable beds and a second active admission for the same patient are rejected. Create an itemized bill, record a partial payment, refresh and verify the balance, then settle it. Check that overpayments are rejected and the bill appears in patient/admission history. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
+Before submission, verify account creation/login, role restrictions and patient registration/search/editing in the browser. Refresh the page to confirm records persist and the UHID remains unchanged. Also create a doctor and slot as Admin, book as Reception, verify the slot cannot be double booked, update status, and check patient history after refreshing. For a checked-in visit, save clinical details as Admin, refresh to confirm persistence, then save and complete. Confirm Reception has read-only access and completed details cannot be edited. Create a ward/room/bed, admit a fictional patient, and confirm the bed becomes occupied and the admission appears in patient history. Check that occupied/unavailable beds and a second active admission for the same patient are rejected. Create an itemized bill, record a partial payment, refresh and verify the balance, then settle it. Check that overpayments are rejected and the bill appears in patient/admission history. Prepare a discharge summary, verify an unpaid bill blocks completion, settle the admission bill, then discharge and confirm the bed is available and the summary remains accessible from patient history. Include the completed end-to-end hospital workflow in the assignment walkthrough as the remaining modules are implemented.
 
 ## Project structure
 
@@ -148,6 +158,9 @@ Dockerfile.dev        Node development image
 | GET | /api/bills/:id | Admin/Reception; items, totals and payments |
 | POST | /api/bills/:id/items | Admin/Reception; items and expectedTotalMinor |
 | POST | /api/bills/:id/payments | Admin/Reception; requestId, amount, mode, reference |
+| GET | /api/admissions/:id/discharge | Admin/Reception; summary and final-bill status |
+| PUT | /api/admissions/:id/discharge | Admin; diagnosis, summary, advice, followUp and version |
+| POST | /api/admissions/:id/discharge/complete | Admin/Reception; version, billId and expectedTotalMinor |
 | GET | /api/health | Public; checks database connectivity |
 | POST | /api/auth/register | Public; creates an account and signs in |
 | POST | /api/auth/login | Public; signs in |
