@@ -1,5 +1,7 @@
 # HIMS — Hospital Information Management System
 
+**Live Demo:** [https://himsweb-production.up.railway.app](https://himsweb-production.up.railway.app)
+
 A responsive HIMS assignment application using Next.js, Express, TypeScript, Tailwind CSS and PostgreSQL. The application currently provides account creation, login/logout, Admin/Reception access and patient registration, search, profiles and updates. Doctor profiles, availability and appointment booking/status tracking are also available. Consultation notes and prescriptions are linked to appointments. Admissions and bed allocation are available. Itemized bills and manual payments are available. Discharge summaries, settled-bill checks and bed release are available.
 
 ## Start with Docker
